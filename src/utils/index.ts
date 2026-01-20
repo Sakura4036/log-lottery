@@ -33,6 +33,11 @@ export function addOtherInfo(personList: any[]) {
         personList[i].prizeId = []
         personList[i].isWin = false
         personList[i].uuid = uuidv4()
+        // 新增字段：为导入的旧数据设置默认值
+        personList[i].employeeType = personList[i].employeeType || 'full_time'
+        personList[i].positionLevel = personList[i].positionLevel || 'staff'
+        personList[i].joinDate = personList[i].joinDate || '2000-01-01'
+        personList[i].subDepartment = personList[i].subDepartment || ''
     }
 
     return personList

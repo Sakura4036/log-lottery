@@ -1,4 +1,4 @@
-import type { IImage, IMusic } from '@/types/storeType'
+import type { IImage, IMusic, ILotteryRuleConfig } from '@/types/storeType'
 import { defineStore } from 'pinia'
 import i18n, { browserLanguage } from '@/locales/i18n'
 import { defaultImageList, defaultMusicList, defaultPatternList } from './data'
@@ -32,6 +32,16 @@ export const useGlobalConfig = defineStore('global', {
                 },
                 musicList: defaultMusicList as IMusic[],
                 imageList: defaultImageList as IImage[],
+                // 新增：抽奖规则配置
+                lotteryRules: {
+                    enableEmployeeTypeFilter: false,
+                    enablePositionLevelFilter: false,
+                    enableJoinDateFilter: false,
+                    enableDepartmentLimit: false,
+                    departmentLimitPercent: 20,
+                    minJoinDate: '2026-01-01',
+                    branchDepartmentName: '分公司',
+                } as ILotteryRuleConfig,
             },
             currentMusic: {
                 item: defaultMusicList[0] as IMusic,
@@ -134,6 +144,10 @@ export const useGlobalConfig = defineStore('global', {
         // 是否播放获奖音乐
         getWinMusic(state) {
             return state.globalConfig.winMusic
+        },
+        // 获取抽奖规则配置
+        getLotteryRules(state) {
+            return state.globalConfig.lotteryRules
         },
     },
     actions: {
@@ -284,6 +298,10 @@ export const useGlobalConfig = defineStore('global', {
         setIsPlayWinMusic(winMusic: boolean) {
             this.globalConfig.winMusic = winMusic
         },
+        // 设置抽奖规则
+        setLotteryRules(lotteryRules: any) {
+            this.globalConfig.lotteryRules = lotteryRules
+        },
         // 重置所有配置
         reset() {
             this.globalConfig = {
@@ -312,6 +330,15 @@ export const useGlobalConfig = defineStore('global', {
                 },
                 musicList: defaultMusicList as IMusic[],
                 imageList: defaultImageList as IImage[],
+                lotteryRules: {
+                    enableEmployeeTypeFilter: false,
+                    enablePositionLevelFilter: false,
+                    enableJoinDateFilter: false,
+                    enableDepartmentLimit: false,
+                    departmentLimitPercent: 20,
+                    minJoinDate: '2026-01-01',
+                    branchDepartmentName: '分公司',
+                } as ILotteryRuleConfig,
             }
             this.currentMusic = {
                 item: defaultMusicList[0],

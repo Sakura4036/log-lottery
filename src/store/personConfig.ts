@@ -1,4 +1,4 @@
-import type { IPersonConfig, IPrizeConfig } from '@/types/storeType'
+import type { IPersonConfig, IPrizeConfig, EmployeeType, PositionLevel } from '@/types/storeType'
 import dayjs from 'dayjs'
 import { defineStore } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
@@ -23,33 +23,54 @@ export const usePersonConfig = defineStore('person', () => {
         personConfig.value.alreadyPersonList = data
     })
 
+    // 为旧数据补充默认值的辅助函数
+    function ensureDefaultValues(person: IPersonConfig): IPersonConfig {
+        return {
+            ...person,
+            employeeType: person.employeeType || 'full_time' as EmployeeType,
+            positionLevel: person.positionLevel || 'staff' as PositionLevel,
+            joinDate: person.joinDate || '2000-01-01',
+            subDepartment: person.subDepartment || '',
+        }
+    }
+
     // NOTE: getter
     // 获取全部配置
     const getPersonConfig = computed(() => personConfig.value)
-    // 获取全部人员名单
-    const getAllPersonList = computed(() => personConfig.value.allPersonList)
-    // 获取未获此奖的人员名单
+    // 获取全部人员名单（确保包含默认值）
+    const getAllPersonList = computed(() =>
+        personConfig.value.allPersonList.map(ensureDefaultValues)
+    )
+    // 获取未获此奖的人员名单（确保包含默认值）
     const getNotThisPrizePersonList = computed(() => {
         const currentPrize = usePrizeConfig().prizeConfig.currentPrize
         const data = personConfig.value.allPersonList.filter((item: IPersonConfig) => {
             return !item.prizeId.includes(currentPrize.id as string)
         })
 
-        return data
+        return data.map(ensureDefaultValues)
     })
 
-    // 获取已中奖人员名单
+    // 获取已中奖人员名单（确保包含默认值）
     const getAlreadyPersonList = computed(() => {
-        return personConfig.value.allPersonList.filter((item: IPersonConfig) => {
-            return item.isWin === true
-        })
+        return personConfig.value.allPersonList
+            .filter((item: IPersonConfig) => {
+                return item.isWin === true
+            })
+            .map(ensureDefaultValues)
     })
-    // 获取中奖人员详情
-    const getAlreadyPersonDetail = computed(() => personConfig.value.alreadyPersonList)
-    // 获取未中奖人员名单
-    const getNotPersonList = computed(() => personConfig.value.allPersonList.filter((item: IPersonConfig) => {
-        return item.isWin === false
-    }))
+    // 获取中奖人员详情（确保包含默认值）
+    const getAlreadyPersonDetail = computed(() =>
+        personConfig.value.alreadyPersonList.map(ensureDefaultValues)
+    )
+    // 获取未中奖人员名单（确保包含默认值）
+    const getNotPersonList = computed(() =>
+        personConfig.value.allPersonList
+            .filter((item: IPersonConfig) => {
+                return item.isWin === false
+            })
+            .map(ensureDefaultValues)
+    )
     // NOTE: action
     // 添加全部未中奖人员
     function addNotPersonList(personList: IPersonConfig[]) {

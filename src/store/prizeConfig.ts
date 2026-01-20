@@ -28,6 +28,11 @@ export const usePrizeConfig = defineStore('prize', {
                     isShow: false,
                     isUsed: false,
                     frequency: 1,
+                    level: 'other' as const,
+                    eligibilityRules: {
+                        excludedEmployeeTypes: [],
+                        excludedPositionLevels: [],
+                    },
                 } as IPrizeConfig,
             },
         }
@@ -133,6 +138,11 @@ export const usePrizeConfig = defineStore('prize', {
                 isShow: false,
                 isUsed: false,
                 frequency: 1,
+                level: 'other' as const,
+                eligibilityRules: {
+                    excludedEmployeeTypes: [],
+                    excludedPositionLevels: [],
+                },
             } as IPrizeConfig
         },
         // 重置所有配置
@@ -160,6 +170,11 @@ export const usePrizeConfig = defineStore('prize', {
                     isShow: false,
                     isUsed: false,
                     frequency: 1,
+                    level: 'other' as const,
+                    eligibilityRules: {
+                        excludedEmployeeTypes: [],
+                        excludedPositionLevels: [],
+                    },
                 } as IPrizeConfig,
             }
         },

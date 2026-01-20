@@ -1,4 +1,4 @@
-import { button, data, dialog, error, footer, placeHolder, sidebar, table, tooltip, viewTitle } from './modules'
+import { button, data, dialog, error, footer, lotteryRules, person, placeHolder, prize, sidebar, table, tooltip, viewTitle } from './modules'
 
 export default {
     button: button.en,
@@ -11,4 +11,7 @@ export default {
     placeHolder: placeHolder.en,
     data: data.en,
     footer: footer.en,
+    config: lotteryRules.en,
+    person: person.en,
+    prize: prize.en,
 }

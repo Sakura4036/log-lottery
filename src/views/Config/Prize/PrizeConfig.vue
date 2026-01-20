@@ -2,6 +2,7 @@
 import { Grip } from 'lucide-vue-next'
 import { VueDraggable } from 'vue-draggable-plus'
 import { useI18n } from 'vue-i18n'
+import { EmployeeType, PositionLevel, PrizeLevel } from '@/types/storeType'
 import EditSeparateDialog from '@/components/NumberSeparate/EditSeparateDialog.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
 import { usePrizeConfig } from './usePrizeConfig'
@@ -129,6 +130,60 @@ const { t } = useI18n()
             </ul>
             <button v-else class="btn btn-secondary btn-xs">{{ t('button.setting') }}</button>
           </div>
+        </label>
+        <!-- 新增：奖项等级 -->
+        <label class="w-full max-w-xs form-control">
+          <div class="label">
+            <span class="label-text">{{ t('prize.level') }}</span>
+          </div>
+          <select v-model="item.level" class="select select-bordered select-sm">
+            <option :value="PrizeLevel.OTHER">{{ t('prize.other') }}</option>
+            <option :value="PrizeLevel.THIRD">{{ t('prize.third') }}</option>
+            <option :value="PrizeLevel.SECOND">{{ t('prize.second') }}</option>
+            <option :value="PrizeLevel.FIRST">{{ t('prize.first') }}</option>
+            <option :value="PrizeLevel.SPECIAL">{{ t('prize.special') }}</option>
+          </select>
+        </label>
+        <!-- 新增：资格规则（折叠显示） -->
+        <label class="w-full max-w-xs form-control">
+          <div class="label">
+            <span class="label-text">{{ t('prize.eligibilityRules') }}</span>
+          </div>
+          <details class="collapse collapse-arrow bg-base-200 collapse-sm">
+            <summary class="collapse-title text-sm">{{ t('prize.configureRules') }}</summary>
+            <div class="collapse-content">
+              <!-- 排除的员工类型 -->
+              <div class="form-control py-1">
+                <span class="label-text text-xs">{{ t('prize.excludedEmployeeTypes') }}</span>
+                <div class="flex flex-wrap gap-2 mt-1">
+                  <label v-for="type in [EmployeeType.INTERN, EmployeeType.CONSULTANT, EmployeeType.GUEST]" :key="type" class="cursor-pointer label gap-2 p-0">
+                    <input
+                      v-model="item.eligibilityRules!.excludedEmployeeTypes"
+                      :value="type"
+                      type="checkbox"
+                      class="checkbox checkbox-xs"
+                    >
+                    <span class="label-text text-xs">{{ t(`person.${type}`) }}</span>
+                  </label>
+                </div>
+              </div>
+              <!-- 排除的职位等级 -->
+              <div class="form-control py-1">
+                <span class="label-text text-xs">{{ t('prize.excludedPositionLevels') }}</span>
+                <div class="flex flex-wrap gap-2 mt-1">
+                  <label v-for="level in [PositionLevel.DIRECTOR, PositionLevel.EXECUTIVE]" :key="level" class="cursor-pointer label gap-2 p-0">
+                    <input
+                      v-model="item.eligibilityRules!.excludedPositionLevels"
+                      :value="level"
+                      type="checkbox"
+                      class="checkbox checkbox-xs"
+                    >
+                    <span class="label-text text-xs">{{ t(`person.${level}`) }}</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </details>
         </label>
         <label class="w-full max-w-xs form-control">
           <div class="label">

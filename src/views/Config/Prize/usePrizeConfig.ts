@@ -1,4 +1,4 @@
-import type { IPrizeConfig } from '@/types/storeType'
+import type { IPrizeConfig, PrizeLevel } from '@/types/storeType'
 import localforage from 'localforage'
 import { cloneDeep } from 'lodash-es'
 import { storeToRefs } from 'pinia'
@@ -103,6 +103,11 @@ export function usePrizeConfig() {
             isUsed: false,
             isShow: true,
             frequency: 1,
+            level: 'other' as PrizeLevel,
+            eligibilityRules: {
+                excludedEmployeeTypes: [],
+                excludedPositionLevels: [],
+            },
         }
         prizeList.value.push(defaultPrizeCOnfig)
         toast.success(i18n.global.t('error.success'))

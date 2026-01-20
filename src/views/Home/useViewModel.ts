@@ -18,6 +18,7 @@ import { selectCard } from '@/utils'
 import { rgba } from '@/utils/color'
 import { LotteryStatus } from './type'
 import { confettiFire, createSphereVertices, createTableVertices, getRandomElements, initTableData } from './utils'
+import { useLotteryEligibility } from '@/composables/useLotteryEligibility'
 
 const maxAudioLimit = 10
 export function useViewModel() {
@@ -44,6 +45,7 @@ export function useViewModel() {
         getTitleFontSyncGlobal: titleFontSyncGlobal,
         getDefiniteTime: definiteTime,
         getWinMusic: isPlayWinMusic,
+        getLotteryRules: lotteryRules,
     } = storeToRefs(globalConfig)
     // three初始值
     const ballRotationY = ref(0)
@@ -473,9 +475,35 @@ export function useViewModel() {
 
             return
         }
-        personPool.value = currentPrize.value.isAll ? notThisPrizePersonList.value : notPersonList.value
+
+        // 1. 基础抽奖池
+        let eligiblePool = currentPrize.value.isAll ? notThisPrizePersonList.value : notPersonList.value
+
+        // 2. 应用资格规则过滤
+        const { filterEligibleParticipants, filterByDepartmentLimit } = useLotteryEligibility()
+        const globalRules = lotteryRules.value
+
+        if (globalRules?.enableEmployeeTypeFilter
+            || globalRules?.enablePositionLevelFilter
+            || globalRules?.enableJoinDateFilter) {
+            eligiblePool = filterEligibleParticipants(eligiblePool, currentPrize.value, globalRules)
+        }
+
+        // 3. 应用部门比例限制
+        if (globalRules?.enableDepartmentLimit) {
+            const branchDepartment = globalRules.branchDepartmentName || '分公司'
+            const { getAlreadyPersonList } = storeToRefs(personConfig)
+            eligiblePool = filterByDepartmentLimit(
+                eligiblePool,
+                getAlreadyPersonList.value,
+                branchDepartment,
+                globalRules.departmentLimitPercent,
+            )
+        }
+
         // 验证抽奖人数是否还够
-        if (personPool.value.length < currentPrize.value.count - currentPrize.value.isUsedCount) {
+        const neededCount = currentPrize.value.count - currentPrize.value.isUsedCount
+        if (eligiblePool.length < neededCount) {
             toast.open({
                 message: i18n.global.t('error.personNotEnough'),
                 type: 'warning',
@@ -485,6 +513,8 @@ export function useViewModel() {
 
             return
         }
+
+        personPool.value = eligiblePool
         luckyCount.value = 10
         // 自定义抽奖个数
 
