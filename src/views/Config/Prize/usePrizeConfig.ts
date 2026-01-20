@@ -1,14 +1,41 @@
-import type { IPrizeConfig, PrizeLevel } from '@/types/storeType'
+import type { Ref } from 'vue'
+import type { EmployeeType, IPrizeConfig, PositionLevel, PrizeLevel } from '@/types/storeType'
 import localforage from 'localforage'
 import { cloneDeep } from 'lodash-es'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref, watch } from 'vue'
+import { inject, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toast-notification'
+import * as XLSX from 'xlsx'
+import { loadingKey } from '@/components/Loading'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
+import { readFileBinary, readLocalFileAsArraybuffer } from '@/utils/file'
+import ImportExcelWorker from './importExcel.worker?worker'
 
-export function usePrizeConfig() {
+// Excel header mappings
+const headerMappingEn = {
+    'Prize Name': 'name',
+    'Winner Count': 'count',
+    'Prize Level': 'level',
+    'Full Participation': 'isAll',
+    'Excluded Employee Types': 'excludedEmployeeTypes',
+    'Excluded Position Levels': 'excludedPositionLevels',
+}
+
+const headerMappingZhCn = {
+    '奖项名称': 'name',
+    '中奖人数': 'count',
+    '奖项等级': 'level',
+    '全员参与': 'isAll',
+    '排除员工类型': 'excludedEmployeeTypes',
+    '排除职位等级': 'excludedPositionLevels',
+}
+
+export function usePrizeConfig({ importFileRef }: { importFileRef?: Ref<HTMLInputElement> } = {}) {
     const toast = useToast()
+    const loading = inject(loadingKey)
+    const baseUrl = import.meta.env.BASE_URL.replace('./', '/')
+    const worker: Worker | null = new ImportExcelWorker()
     const imageDbStore = localforage.createInstance({
         name: 'imgStore',
     })
@@ -121,6 +148,169 @@ export function usePrizeConfig() {
         prizeList.value = []
         toast.success(i18n.global.t('error.success'))
     }
+
+    // === Import/Export functions ===
+
+    async function getPrizeTemplateContent() {
+        const locale = i18n.global.locale.value
+        if (locale === 'zhCn') {
+            return await readLocalFileAsArraybuffer(`${baseUrl}prizeTemplate-zhCn.xlsx`)
+        }
+        else {
+            return await readLocalFileAsArraybuffer(`${baseUrl}prizeTemplate-en.xlsx`)
+        }
+    }
+
+    function sendWorkerMessage(message: any) {
+        if (worker) {
+            worker.postMessage(message)
+        }
+    }
+
+    async function startWorker(data: string) {
+        loading?.show()
+        sendWorkerMessage({ type: 'start', data, templateData: await getPrizeTemplateContent() })
+    }
+
+    function parseImportedRow(row: Record<string, any>): IPrizeConfig {
+        const locale = i18n.global.locale.value
+        const mapping = locale === 'zhCn' ? headerMappingZhCn : headerMappingEn
+
+        const getValue = (key: string) => {
+            for (const [header, field] of Object.entries(mapping)) {
+                if (field === key && row[header] !== undefined) {
+                    return row[header]
+                }
+            }
+            return undefined
+        }
+
+        const name = getValue('name') || i18n.global.t('data.prizeName')
+        const count = Number(getValue('count')) || 1
+        const level = (getValue('level') || 'other') as PrizeLevel
+        const isAllValue = getValue('isAll')
+        const isAll = isAllValue === true || isAllValue === 'true' || isAllValue === '是' || isAllValue === 'yes'
+
+        const excludedEmployeeTypesStr = getValue('excludedEmployeeTypes') || ''
+        const excludedPositionLevelsStr = getValue('excludedPositionLevels') || ''
+
+        const excludedEmployeeTypes: EmployeeType[] = excludedEmployeeTypesStr
+            ? excludedEmployeeTypesStr.split(',').map((s: string) => s.trim()).filter(Boolean)
+            : []
+        const excludedPositionLevels: PositionLevel[] = excludedPositionLevelsStr
+            ? excludedPositionLevelsStr.split(',').map((s: string) => s.trim()).filter(Boolean)
+            : []
+
+        return {
+            id: new Date().getTime().toString() + Math.random().toString(36).substr(2, 9),
+            name,
+            sort: 0,
+            isAll,
+            count,
+            isUsedCount: 0,
+            picture: { id: '', name: '', url: '' },
+            separateCount: { enable: false, countList: [] },
+            desc: '',
+            isUsed: false,
+            isShow: true,
+            frequency: 1,
+            level,
+            eligibilityRules: {
+                excludedEmployeeTypes,
+                excludedPositionLevels,
+            },
+        }
+    }
+
+    async function handleImportFile(e: Event) {
+        if (worker) {
+            worker.onmessage = (event) => {
+                if (event.data.type === 'done') {
+                    const importedData = event.data.data as Record<string, any>[]
+                    const parsedPrizes = importedData.map(parseImportedRow)
+                    prizeList.value = parsedPrizes
+                    toast.success(i18n.global.t('error.importSuccess'))
+                    clearFileInput()
+                }
+                if (event.data.type === 'error') {
+                    if (event.data.message === 'not right template') {
+                        toast.error(i18n.global.t('error.excelFileError'))
+                    }
+                    else {
+                        toast.error(event.data.message || i18n.global.t('error.importFail'))
+                    }
+                }
+                loading?.hide()
+            }
+        }
+        const file = ((e.target as HTMLInputElement).files as FileList)[0]
+        if (!file)
+            return
+        const dataBinary = await readFileBinary(file)
+        startWorker(dataBinary)
+    }
+
+    function clearFileInput() {
+        if (importFileRef?.value) {
+            importFileRef.value.value = ''
+        }
+    }
+
+    function downloadTemplate() {
+        const templateFileName = i18n.global.t('data.prizeXlsxName')
+        const fileUrl = `${baseUrl}${templateFileName}`
+        fetch(fileUrl)
+            .then(res => res.blob())
+            .then((blob) => {
+                const url = window.URL.createObjectURL(blob)
+                const a = document.createElement('a')
+                a.href = url
+                a.download = templateFileName
+                a.click()
+                toast.success(i18n.global.t('error.downloadSuccess'))
+            })
+    }
+
+    function exportData() {
+        const locale = i18n.global.locale.value
+        const isZhCn = locale === 'zhCn'
+
+        const data = prizeList.value.map((prize) => {
+            const excludedEmployeeTypes = prize.eligibilityRules?.excludedEmployeeTypes?.join(',') || ''
+            const excludedPositionLevels = prize.eligibilityRules?.excludedPositionLevels?.join(',') || ''
+            const isAllStr = isZhCn ? (prize.isAll ? '是' : '否') : prize.isAll
+
+            if (isZhCn) {
+                return {
+                    '奖项名称': prize.name,
+                    '中奖人数': prize.count,
+                    '奖项等级': prize.level,
+                    '全员参与': isAllStr,
+                    '排除员工类型': excludedEmployeeTypes,
+                    '排除职位等级': excludedPositionLevels,
+                }
+            }
+            else {
+                return {
+                    'Prize Name': prize.name,
+                    'Winner Count': prize.count,
+                    'Prize Level': prize.level,
+                    'Full Participation': isAllStr,
+                    'Excluded Employee Types': excludedEmployeeTypes,
+                    'Excluded Position Levels': excludedPositionLevels,
+                }
+            }
+        })
+
+        if (data.length > 0) {
+            const ws = XLSX.utils.json_to_sheet(data)
+            const wb = XLSX.utils.book_new()
+            XLSX.utils.book_append_sheet(wb, ws, 'Sheet1')
+            XLSX.writeFile(wb, isZhCn ? '奖项配置.xlsx' : 'prize_config.xlsx')
+            toast.success(i18n.global.t('error.success'))
+        }
+    }
+
     onMounted(() => {
         getImageDbStore()
     })
@@ -141,5 +331,9 @@ export function usePrizeConfig() {
         changePrizeStatus,
         selectPrize,
         localImageList,
+        // Import/Export
+        handleImportFile,
+        downloadTemplate,
+        exportData,
     }
 }

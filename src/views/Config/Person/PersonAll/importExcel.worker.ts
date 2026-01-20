@@ -10,8 +10,7 @@ interface WorkerMessage {
 let allData: any[] = []
 
 function headersEqual(template: string[], actual: string[]): boolean {
-    return template.length >= actual.length
-      && actual.some(item => template.includes(item))
+    return template.every(item => actual.includes(item))
 }
 // 接收主线程消息
 globalThis.onmessage = async (e: MessageEvent<WorkerMessage>) => {

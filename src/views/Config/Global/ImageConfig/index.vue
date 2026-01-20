@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import ImageSync from '@/components/ImageSync/index.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
 import useStore from '@/store'
+import BatchUploadDialog from './components/BatchUploadDialog.vue'
 import UploadDialog from './components/UploadDialog.vue'
 
 const { t } = useI18n()
@@ -18,6 +19,7 @@ const imageDbStore = localforage.createInstance({
 })
 
 const uploadVisible = ref(false)
+const batchUploadVisible = ref(false)
 
 function removeImage(item: IImage) {
     if (item.url === 'Storage') {
@@ -38,13 +40,17 @@ watch(() => imgUploadToast.value, (val) => {
 
 <template>
   <UploadDialog v-model:visible="uploadVisible" />
+  <BatchUploadDialog v-model:visible="batchUploadVisible" />
 
   <div>
     <PageHeader :title="t('sidebar.imagesManagement')">
       <template #buttons>
-        <div class="">
+        <div class="flex gap-2">
           <label for="explore">
             <span class="btn btn-primary btn-sm" @click="uploadVisible = true">{{ t('button.upload') }}</span>
+          </label>
+          <label>
+            <span class="btn btn-secondary btn-sm" @click="batchUploadVisible = true">{{ t('button.batchImport') }}</span>
           </label>
         </div>
       </template>

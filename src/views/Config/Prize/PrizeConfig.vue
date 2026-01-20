@@ -1,13 +1,15 @@
 <script setup lang='ts'>
 import { Grip } from 'lucide-vue-next'
 import { VueDraggable } from 'vue-draggable-plus'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { EmployeeType, PositionLevel, PrizeLevel } from '@/types/storeType'
 import EditSeparateDialog from '@/components/NumberSeparate/EditSeparateDialog.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
 import { usePrizeConfig } from './usePrizeConfig'
 
-const { addPrize, resetDefault, delAll, delItem, prizeList, currentPrize, selectedPrize, submitData, changePrizePerson, changePrizeStatus, selectPrize, localImageList } = usePrizeConfig()
+const importFileRef = ref<HTMLInputElement>(null!)
+const { addPrize, resetDefault, delAll, delItem, prizeList, currentPrize, selectedPrize, submitData, changePrizePerson, changePrizeStatus, selectPrize, localImageList, handleImportFile, downloadTemplate, exportData } = usePrizeConfig({ importFileRef })
 const { t } = useI18n()
 </script>
 
@@ -15,7 +17,7 @@ const { t } = useI18n()
   <div>
     <PageHeader :title="t('viewTitle.prizeManagement')">
       <template #buttons>
-        <div class="flex w-full gap-3">
+        <div class="flex w-full gap-3 flex-wrap">
           <button class="btn btn-info btn-sm" @click="addPrize">
             {{ t('button.add') }}
           </button>
@@ -24,6 +26,16 @@ const { t } = useI18n()
           </button>
           <button class="btn btn-error btn-sm" @click="delAll">
             {{ t('button.allDelete') }}
+          </button>
+          <button class="btn btn-secondary btn-sm" @click="downloadTemplate">
+            {{ t('prize.downloadTemplate') }}
+          </button>
+          <label class="btn btn-secondary btn-sm">
+            {{ t('prize.importPrize') }}
+            <input ref="importFileRef" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="handleImportFile">
+          </label>
+          <button class="btn btn-secondary btn-sm" @click="exportData">
+            {{ t('prize.exportPrize') }}
           </button>
         </div>
       </template>

@@ -10,6 +10,7 @@ export const dialogEn = {
     tipResetPrize: 'Performing operations may reset data and cant recover, please proceed with caution',
     uploadFileTitle: 'Upload File',
     uploadImageTitle: 'Upload Image',
+    batchUploadImageTitle: 'Batch Import Images',
     uploadAudioTitle: 'Upload Audio',
 }
 
@@ -25,6 +26,7 @@ export const dialogZhCn = {
     tipResetPrize: '进行操作可能会重置数据并不可恢复，请谨慎操作',
     uploadFileTitle: '上传文件',
     uploadImageTitle: '上传图片',
+    batchUploadImageTitle: '批量导入图片',
     uploadAudioTitle: '上传音频',
 }
 

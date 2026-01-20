@@ -1,4 +1,4 @@
-import type { IPersonConfig, IPrizeConfig, ILotteryRuleConfig, PrizeLevel } from '@/types/storeType'
+import type { IPersonConfig, IPrizeConfig, ILotteryRuleConfig, PrizeLevel, EmployeeType, PositionLevel } from '@/types/storeType'
 
 /**
  * 随机获取数组中的n个元素
@@ -29,24 +29,32 @@ export function useLotteryEligibility() {
         prize: IPrizeConfig,
         globalRules?: ILotteryRuleConfig,
     ): IPersonConfig[] {
+        // 获取实际使用的规则：如果奖项没有指定规则，则使用基于奖项等级的默认规则
         const prizeRules = prize.eligibilityRules
+        const hasCustomEmployeeTypes = prizeRules?.excludedEmployeeTypes && prizeRules.excludedEmployeeTypes.length > 0
+        const hasCustomPositionLevels = prizeRules?.excludedPositionLevels && prizeRules.excludedPositionLevels.length > 0
+        
+        // 如果没有自定义规则，使用默认规则
+        const defaultRules = getDefaultEligibilityRules(prize.level)
+        const effectiveEmployeeTypes: EmployeeType[] = hasCustomEmployeeTypes 
+            ? prizeRules!.excludedEmployeeTypes! 
+            : defaultRules.excludedEmployeeTypes as EmployeeType[]
+        const effectivePositionLevels: PositionLevel[] = hasCustomPositionLevels 
+            ? prizeRules!.excludedPositionLevels! 
+            : defaultRules.excludedPositionLevels as PositionLevel[]
 
         return participants.filter((person) => {
-            // 1. 员工类型过滤（规则1、5：实习生、顾问、外部嘉宾）
-            if (globalRules?.enableEmployeeTypeFilter && prizeRules?.excludedEmployeeTypes) {
-                if (prizeRules.excludedEmployeeTypes.includes(person.employeeType)) {
+            // 1. 员工类型过滤
+            if (globalRules?.enableEmployeeTypeFilter && effectiveEmployeeTypes.length > 0) {
+                if (effectiveEmployeeTypes.includes(person.employeeType)) {
                     return false
                 }
             }
 
-            // 2. 职位等级 + 奖项等级过滤（规则2：负责人不参与特等奖、一等奖）
-            if (globalRules?.enablePositionLevelFilter && prizeRules?.excludedPositionLevels) {
-                if (prizeRules.excludedPositionLevels.includes(person.positionLevel!)) {
-                    const prizeLevel = prize.level
-                    // 只对特等奖和一等奖进行职位过滤
-                    if (prizeLevel === 'special' || prizeLevel === 'first') {
-                        return false
-                    }
+            // 2. 职位等级过滤
+            if (globalRules?.enablePositionLevelFilter && effectivePositionLevels.length > 0) {
+                if (effectivePositionLevels.includes(person.positionLevel!)) {
+                    return false
                 }
             }
 
@@ -118,24 +126,44 @@ export function useLotteryEligibility() {
 
     /**
      * 获取奖项的默认资格规则
+     * 默认规则：
+     * - 三等奖：实习生、顾问不参与
+     * - 二等奖：实习生、顾问、嘉宾不参与
+     * - 一等奖：实习生、顾问、嘉宾不参与，负责人不参与
+     * - 特等奖：实习生、顾问、嘉宾不参与，负责人不参与
      * @param prizeLevel - 奖项等级
      * @returns 默认的资格规则
      */
     function getDefaultEligibilityRules(prizeLevel: PrizeLevel) {
-        // 规则2：特等奖和一等奖，负责人不参与
-        if (prizeLevel === 'special' || prizeLevel === 'first') {
+        // 特等奖：实习生、顾问、嘉宾不参与，负责人不参与
+        if (prizeLevel === 'special') {
             return {
-                excludedEmployeeTypes: [],
-                excludedPositionLevels: ['director' as const, 'executive' as const],
+                excludedEmployeeTypes: ['intern' as const, 'consultant' as const, 'guest' as const],
+                excludedPositionLevels: ['director' as const],
             }
         }
-        // 规则5：特等奖、一等奖、二等奖，外部嘉宾不参与
+        // 一等奖：实习生、顾问、嘉宾不参与，负责人不参与
+        if (prizeLevel === 'first') {
+            return {
+                excludedEmployeeTypes: ['intern' as const, 'consultant' as const, 'guest' as const],
+                excludedPositionLevels: ['director' as const],
+            }
+        }
+        // 二等奖：实习生、顾问、嘉宾不参与
         if (prizeLevel === 'second') {
             return {
-                excludedEmployeeTypes: ['guest' as const],
+                excludedEmployeeTypes: ['intern' as const, 'consultant' as const, 'guest' as const],
                 excludedPositionLevels: [],
             }
         }
+        // 三等奖：实习生、顾问不参与
+        if (prizeLevel === 'third') {
+            return {
+                excludedEmployeeTypes: ['intern' as const, 'consultant' as const],
+                excludedPositionLevels: [],
+            }
+        }
+        // 其他奖项：无默认限制
         return {
             excludedEmployeeTypes: [],
             excludedPositionLevels: [],

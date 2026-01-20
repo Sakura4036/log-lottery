@@ -53,7 +53,7 @@ export function useElementStyle(element: any, person: IPersonConfig, index: numb
     // 设置部门和身份的默认值
     element.children[2].innerHTML = ''
     if (person.department || person.identity) {
-        element.children[2].innerHTML = `${person.department ? person.department : ''}<br/>${person.identity ? person.identity : ''}`
+        element.children[2].innerHTML = `${person.department ? person.department : ''}`
     }
     element.children[3].src = person.avatar
     return element

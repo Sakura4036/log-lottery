@@ -12,7 +12,7 @@ const formData = computed({
     enablePositionLevelFilter: false,
     enableJoinDateFilter: false,
     enableDepartmentLimit: false,
-    departmentLimitPercent: 20,
+    departmentLimitPercent: 30,
     minJoinDate: '2026-01-01',
     branchDepartmentName: '分公司',
   },

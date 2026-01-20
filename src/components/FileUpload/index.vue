@@ -7,16 +7,32 @@ import { getBlobObjectUrl, readFileAsJsonData, readFileDataAsBlob } from '@/util
 const props = defineProps<{
     limitType?: string
     mode?: 'file' | 'json'
+    multiple?: boolean
 }>()
 
 const emits = defineEmits<{
     uploadFile: [fileData: IFileData | null]
+    uploadFiles: [fileDataList: IFileData[]]
 }>()
 const originFileName = ref<string | null>(null)
 const fileData = ref<IFileData | null>(null)
 
 async function handleFileChange(e: Event) {
-    const file = ((e.target as HTMLInputElement).files as FileList)[0]
+    const files = (e.target as HTMLInputElement).files as FileList
+    if (props.multiple && files.length > 0) {
+        const fileDataList: IFileData[] = []
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i]
+            const type = file.type
+            const { data: blobData } = await readFileDataAsBlob(file)
+            // 使用不带后缀的文件名
+            const nameWithoutExt = file.name.replace(/\.[^/.]+$/, '')
+            fileDataList.push({ data: blobData, fileName: nameWithoutExt, type })
+        }
+        emits('uploadFiles', fileDataList)
+        return
+    }
+    const file = files[0]
     const type = file.type
     if (props.mode === 'json') {
         const fileRes = await readFileAsJsonData(file)
@@ -43,6 +59,7 @@ function removeFile() {
       id="file-upload"
       :disabled="fileData !== null"
       type="file" class="w-full bg-red-400/50 max-h-52 cursor-pointer absolute" style="display: none;" :accept="limitType"
+      :multiple="multiple"
       @change="handleFileChange"
     >
     <label for="file-upload" :class="fileData ? 'cursor-not-allowed' : null" class="w-full h-52 cursor-pointer border-2 border-dashed flex items-center justify-center overflow-hidden">
