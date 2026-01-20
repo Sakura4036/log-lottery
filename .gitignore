@@ -135,3 +135,6 @@ dist-file
 .yarn/install-state.gz
 .pnp.*
 target
+
+.idea/
+.agent/

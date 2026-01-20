@@ -91,7 +91,7 @@ export default defineConfig(({ mode }) => {
         },
         clearScreen: false,
         server: {
-            host: 'localhost',
+            host: '0.0.0.0',
             port: 6719,
             strictPort: true,
             watch: {
@@ -107,6 +107,10 @@ export default defineConfig(({ mode }) => {
                     rewrite: path => path.replace(/^\/api/, ''),
                 },
             },
+        },
+        preview: {
+            host: '0.0.0.0',
+            port: 6719,
         },
         // 添加有关当前构建目标的额外前缀，使这些 CLI 设置的 Tauri 环境变量可以在客户端代码中访问
         envPrefix: ['VITE_', 'TAURI_ENV_*'],
