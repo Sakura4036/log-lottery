@@ -24,7 +24,7 @@ class IndexDb {
     }
 
     setAllData(tableName: string, data: DbData[]) {
-        this.dbStore[tableName].bulkAdd(data)
+        return this.dbStore[tableName].bulkPut(data)
     }
 
     /**
@@ -44,6 +44,11 @@ class IndexDb {
     // 更新单条数据
     updateData(tableName: string, data: Partial<DbData>) {
         this.dbStore[tableName].update(data.id, data)
+    }
+
+    // 更新或添加单条数据
+    putData(tableName: string, data: Partial<DbData>) {
+        this.dbStore[tableName].put(data)
     }
 
     /**

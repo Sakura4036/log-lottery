@@ -109,6 +109,25 @@ export function usePrizeConfig({ importFileRef }: { importFileRef?: Ref<HTMLInpu
         prizeConfig.deletePrizeConfig(item.id)
         toast.success(i18n.global.t('error.deleteSuccess'))
     }
+    // 奖项等级权重映射（用于排序）
+    const prizeLevelOrder: Record<PrizeLevel, number> = {
+        special: 1,
+        first: 2,
+        second: 3,
+        third: 4,
+        other: 5,
+    }
+
+    function sortByLevelAsc() {
+        prizeList.value.sort((a, b) => prizeLevelOrder[a.level] - prizeLevelOrder[b.level])
+        toast.success(i18n.global.t('error.success'))
+    }
+
+    function sortByLevelDesc() {
+        prizeList.value.sort((a, b) => prizeLevelOrder[b.level] - prizeLevelOrder[a.level])
+        toast.success(i18n.global.t('error.success'))
+    }
+
     function addPrize() {
         const defaultPrizeCOnfig: IPrizeConfig = {
             id: new Date().getTime().toString(),
@@ -335,5 +354,7 @@ export function usePrizeConfig({ importFileRef }: { importFileRef?: Ref<HTMLInpu
         handleImportFile,
         downloadTemplate,
         exportData,
+        sortByLevelAsc,
+        sortByLevelDesc,
     }
 }

@@ -7,6 +7,7 @@ import { useViewModel } from './useViewModel'
 const { t } = useI18n()
 const {
     resetData,
+    resetLottery,
     topTitleValue,
     languageValue,
     textSizeValue,
@@ -47,7 +48,7 @@ const {
     <!-- <div class="flex flex-wrap h-auto w-full gap-6"> -->
     <GridWaterfall>
       <!-- 数据操作 -->
-      <DataSetting :reset-data="resetData" :export-all-config-data="exportAllConfigData" :import-all-config-data="importAllConfigData" />
+      <DataSetting :reset-data="resetData" :reset-lottery="resetLottery" :export-all-config-data="exportAllConfigData" :import-all-config-data="importAllConfigData" />
       <!-- 文本设置（主标题、语言、文字大小） -->
       <TextSetting
         v-model:top-title-value="topTitleValue"

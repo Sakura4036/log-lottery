@@ -145,6 +145,23 @@ export const usePrizeConfig = defineStore('prize', {
                 },
             } as IPrizeConfig
         },
+        // 重置所有奖项状态
+        resetPrizeStatus() {
+            this.prizeConfig.prizeList.forEach((item) => {
+                item.isUsed = false
+                item.isUsedCount = 0
+                if (item.separateCount && item.separateCount.countList) {
+                    item.separateCount.countList.forEach((countItem) => {
+                        countItem.isUsedCount = 0
+                    })
+                }
+            })
+            // 重置当前奖项为第一个未使用的奖项（即第一个奖项）
+            if (this.prizeConfig.prizeList.length > 0) {
+                this.setCurrentPrize(this.prizeConfig.prizeList[0])
+            }
+            this.resetTemporaryPrize()
+        },
         // 重置所有配置
         resetDefault() {
             this.prizeConfig = {

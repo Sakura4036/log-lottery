@@ -26,6 +26,8 @@ export const buttonEn = {
     noInfoAndImport: 'No Info and import it',
     useDefault: 'Use Default Data',
     loading: 'Loading...',
+    sortByLevelAsc: 'Sort by Level Asc',
+    sortByLevelDesc: 'Sort by Level Desc',
 }
 
 export const buttonZhCn = {
@@ -56,6 +58,8 @@ export const buttonZhCn = {
     noInfoAndImport: '暂无人员信息，前往导入',
     useDefault: '使用默认数据',
     loading: '加载中...',
+    sortByLevelAsc: '按等级升序',
+    sortByLevelDesc: '按等级降序',
 }
 
 // 导出一个值

@@ -102,22 +102,32 @@ export const usePersonConfig = defineStore('person', () => {
             return
         }
         personList.forEach((person: IPersonConfig) => {
-            personConfig.value.allPersonList.map((item: IPersonConfig) => {
+            let updatedItem: IPersonConfig | null = null
+            personConfig.value.allPersonList.forEach((item: IPersonConfig) => {
                 if (item.id === person.id && prize != null) {
                     item.isWin = true
-                    // person.isWin = true
+                    // 确保数组已初始化
+                    if (!Array.isArray(item.prizeName))
+                        item.prizeName = []
+                    if (!Array.isArray(item.prizeTime))
+                        item.prizeTime = []
+                    if (!Array.isArray(item.prizeId))
+                        item.prizeId = []
+
                     item.prizeName.push(prize.name)
-                    // person.prizeName += prize.name
                     item.prizeTime.push(dayjs(new Date()).format('YYYY-MM-DD HH:mm:ss'))
-                    // person.prizeTime = new Date().toString()
                     item.prizeId.push(prize.id as string)
+                    updatedItem = item
                 }
-                return item
             })
-            personConfig.value.alreadyPersonList.push(person)
-            personDb.updateData('allPersonList', toRaw(person))
-            personDb.setData('alreadyPersonList', toRaw(person))
+            if (updatedItem) {
+                personConfig.value.alreadyPersonList.push(toRaw(updatedItem))
+                personDb.updateData('allPersonList', toRaw(updatedItem))
+                personDb.putData('alreadyPersonList', toRaw(updatedItem))
+            }
         })
+        // 触发数组的响应性更新
+        personConfig.value.allPersonList = [...personConfig.value.allPersonList]
     }
     // 从已中奖移动到未中奖
     function moveAlreadyToNot(person: IPersonConfig) {
@@ -142,6 +152,7 @@ export const usePersonConfig = defineStore('person', () => {
             )
         }
         personDb.deleteData('alreadyPersonList', person)
+        personConfig.value.allPersonList = [...personConfig.value.allPersonList]
     }
     // 删除指定人员
     function deletePerson(person: IPersonConfig) {
@@ -170,7 +181,7 @@ export const usePersonConfig = defineStore('person', () => {
         personDb.deleteAll('alreadyPersonList')
     }
     // 重置已中奖人员
-    function resetAlreadyPerson() {
+    async function resetAlreadyPerson() {
         // 把已中奖人员合并到未中奖人员，要验证是否已存在
         personConfig.value.allPersonList.forEach((item: IPersonConfig) => {
             item.isWin = false
@@ -180,9 +191,10 @@ export const usePersonConfig = defineStore('person', () => {
         })
         personConfig.value.alreadyPersonList = []
         const allPersonListRaw = toRaw(personConfig.value.allPersonList)
-        personDb.deleteAll('allPersonList')
-        personDb.setAllData('allPersonList', allPersonListRaw)
-        personDb.deleteAll('alreadyPersonList')
+        await personDb.deleteAll('allPersonList')
+        await personDb.setAllData('allPersonList', allPersonListRaw)
+        await personDb.deleteAll('alreadyPersonList')
+        personConfig.value.allPersonList = [...personConfig.value.allPersonList]
     }
     function setDefaultPersonList() {
         personConfig.value.allPersonList = defaultPersonList.map((item: any) => {

@@ -9,7 +9,7 @@ import PageHeader from '@/components/PageHeader/index.vue'
 import { usePrizeConfig } from './usePrizeConfig'
 
 const importFileRef = ref<HTMLInputElement>(null!)
-const { addPrize, resetDefault, delAll, delItem, prizeList, currentPrize, selectedPrize, submitData, changePrizePerson, changePrizeStatus, selectPrize, localImageList, handleImportFile, downloadTemplate, exportData } = usePrizeConfig({ importFileRef })
+const { addPrize, resetDefault, delAll, delItem, prizeList, currentPrize, selectedPrize, submitData, changePrizePerson, changePrizeStatus, selectPrize, localImageList, handleImportFile, downloadTemplate, exportData, sortByLevelAsc, sortByLevelDesc } = usePrizeConfig({ importFileRef })
 const { t } = useI18n()
 </script>
 
@@ -36,6 +36,12 @@ const { t } = useI18n()
           </label>
           <button class="btn btn-secondary btn-sm" @click="exportData">
             {{ t('prize.exportPrize') }}
+          </button>
+          <button class="btn btn-accent btn-sm" @click="sortByLevelAsc">
+            {{ t('button.sortByLevelAsc') }}
+          </button>
+          <button class="btn btn-accent btn-sm" @click="sortByLevelDesc">
+            {{ t('button.sortByLevelDesc') }}
           </button>
         </div>
       </template>

@@ -5,6 +5,7 @@ import UploadJsonModal from '../components/UploadDialog.vue'
 
 interface Props {
     resetData: () => void
+    resetLottery: () => void
     exportAllConfigData: () => void
     importAllConfigData: (data: any) => void
 }
@@ -13,6 +14,7 @@ defineProps<Props>()
 
 const { t } = useI18n()
 const resetDataDialogRef = ref()
+const resetLotteryDialogRef = ref()
 const uploadVisible = ref(false)
 </script>
 
@@ -50,6 +52,41 @@ const uploadVisible = ref(false)
           <div class="help">
             <button class="btn btn-sm btn-primary" @click="resetDataDialogRef.showModal()">
               {{ t('button.resetAllData') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </label>
+
+    <!-- Reset Lottery Dialog -->
+    <dialog id="my_modal_2" ref="resetLotteryDialogRef" class="border-none modal">
+      <div class="modal-box">
+        <h3 class="text-lg font-bold">
+          {{ t('dialog.titleTip') }}
+        </h3>
+        <p class="py-4">
+          是否确定重置所有中奖状态？这将清空所有中奖记录，但保留人员和奖品配置。
+        </p>
+        <div class="modal-action">
+          <form method="dialog" class="flex gap-3">
+            <!-- if there is a button in form, it will close the modal -->
+            <button class="btn" @click="resetLotteryDialogRef.close()">
+              {{ t(`button.cancel`) }}
+            </button>
+            <button class="btn" @click="resetLottery">
+              {{ t('button.confirm') }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+    <label class="flex flex-row items-center form-control">
+      <div class="">
+        <div class="label flex flex-col justify-start items-start">
+          <span class="label-text text-left">重置抽奖状态</span>
+          <div class="help">
+            <button class="btn btn-sm btn-primary" @click="resetLotteryDialogRef.showModal()">
+              重置抽奖
             </button>
           </div>
         </div>

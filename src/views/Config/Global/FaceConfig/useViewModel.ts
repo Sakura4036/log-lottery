@@ -115,6 +115,13 @@ export function useViewModel() {
         window.location.reload()
     }
 
+    async function resetLottery() {
+        await personConfig.resetAlreadyPerson()
+        prizeConfig.resetPrizeStatus()
+        // 刷新页面以确保状态完全重置
+        window.location.reload()
+    }
+
     function exportAllConfigData() {
         // const globalConfigData = globalConfig.getGlobalConfig()
         // console.log(globalConfigData.value)
@@ -206,6 +213,7 @@ export function useViewModel() {
     })
     return {
         resetData,
+        resetLottery,
         topTitleValue,
         languageValue,
         textSizeValue,
