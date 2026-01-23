@@ -44,6 +44,15 @@ export function useLotteryEligibility() {
             : defaultRules.excludedPositionLevels as PositionLevel[]
 
         return participants.filter((person) => {
+            // 0. 特等奖和一等奖，分公司人员排除 (硬性规则)
+            const isSpecialOrFirst = prize.level === 'special' || prize.level === 'first'
+            if (isSpecialOrFirst && globalRules?.branchDepartmentName) {
+                const isBranchPerson = person.subDepartment === globalRules.branchDepartmentName || person.department === globalRules.branchDepartmentName
+                if (isBranchPerson) {
+                    return false
+                }
+            }
+
             // 1. 员工类型过滤
             if (globalRules?.enableEmployeeTypeFilter && effectiveEmployeeTypes.length > 0) {
                 if (effectiveEmployeeTypes.includes(person.employeeType)) {
@@ -59,8 +68,10 @@ export function useLotteryEligibility() {
             }
 
             // 3. 入职日期过滤（规则3：指定日期之后入职不参与）
-            if (globalRules?.enableJoinDateFilter && globalRules.minJoinDate && person.joinDate) {
-                if (person.joinDate > globalRules.minJoinDate) {
+            // 优先使用奖项自带的规则，如果没有则使用全局规则
+            const effectiveMinJoinDate = prizeRules?.minJoinDate || (globalRules?.enableJoinDateFilter ? globalRules.minJoinDate : null)
+            if (effectiveMinJoinDate && person.joinDate) {
+                if (person.joinDate >= effectiveMinJoinDate) {
                     return false
                 }
             }
@@ -73,6 +84,7 @@ export function useLotteryEligibility() {
      * 计算部门中奖比例并过滤（规则4：分公司比例不超过指定百分比）
      * @param candidates - 候选人列表
      * @param allWinners - 所有已中奖人员列表
+     * @param allParticipants - 所有参与者列表（用于计算部门总人数）
      * @param department - 需要限制的部门名称
      * @param maxPercent - 最大百分比
      * @returns 过滤后的候选人列表
@@ -80,6 +92,7 @@ export function useLotteryEligibility() {
     function filterByDepartmentLimit(
         candidates: IPersonConfig[],
         allWinners: IPersonConfig[],
+        allParticipants: IPersonConfig[],
         department: string,
         maxPercent: number,
     ): IPersonConfig[] {
@@ -88,16 +101,22 @@ export function useLotteryEligibility() {
             w => w.subDepartment === department || w.department === department,
         )
         const currentCount = departmentWinners.length
-        const totalCount = allWinners.length
 
-        // 如果还没有任何人中奖，不限制
-        if (totalCount === 0)
-            return candidates
+        // 统计该部门总人数
+        const departmentTotal = allParticipants.filter(
+            p => p.subDepartment === department || p.department === department,
+        ).length
 
-        const maxCount = Math.floor(totalCount * (maxPercent / 100))
+        // 如果该部门没有人，或者比例限制为0，则该部门全员排除
+        if (departmentTotal === 0 || maxPercent <= 0) {
+            return candidates.filter(
+                p => p.subDepartment !== department && p.department !== department,
+            )
+        }
 
-        // 如果已达上限，移除该部门候选人
-        if (currentCount >= maxCount) {
+        // 修改比例计算逻辑：(分公司已中奖人数 / 分公司总人数) * 100
+        const currentPercent = (currentCount / departmentTotal) * 100
+        if (currentPercent >= maxPercent) {
             return candidates.filter(
                 p => p.subDepartment !== department && p.department !== department,
             )
@@ -107,7 +126,8 @@ export function useLotteryEligibility() {
         const departmentCandidates = candidates.filter(
             p => p.subDepartment === department || p.department === department,
         )
-        const allowedCount = Math.max(0, maxCount - currentCount)
+        const maxWinners = Math.floor(departmentTotal * (maxPercent / 100))
+        const allowedCount = Math.max(0, maxWinners - currentCount)
 
         if (departmentCandidates.length > allowedCount) {
             const nonDepartmentCandidates = candidates.filter(
@@ -135,18 +155,18 @@ export function useLotteryEligibility() {
      * @returns 默认的资格规则
      */
     function getDefaultEligibilityRules(prizeLevel: PrizeLevel) {
-        // 特等奖：实习生、顾问、嘉宾不参与，负责人不参与
+        // 特等奖：实习生、顾问、嘉宾不参与，高管、负责人不参与
         if (prizeLevel === 'special') {
             return {
                 excludedEmployeeTypes: ['intern' as const, 'consultant' as const, 'guest' as const],
-                excludedPositionLevels: ['director' as const],
+                excludedPositionLevels: ['director' as const, 'executive' as const],
             }
         }
-        // 一等奖：实习生、顾问、嘉宾不参与，负责人不参与
+        // 一等奖：实习生、顾问、嘉宾不参与，高管、负责人不参与
         if (prizeLevel === 'first') {
             return {
                 excludedEmployeeTypes: ['intern' as const, 'consultant' as const, 'guest' as const],
-                excludedPositionLevels: ['director' as const],
+                excludedPositionLevels: ['director' as const, 'executive' as const],
             }
         }
         // 二等奖：实习生、顾问、嘉宾不参与

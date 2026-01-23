@@ -483,20 +483,16 @@ export function useViewModel() {
         // 2. 应用资格规则过滤
         const { filterEligibleParticipants, filterByDepartmentLimit } = useLotteryEligibility()
         const globalRules = lotteryRules.value
-
-        if (globalRules?.enableEmployeeTypeFilter
-            || globalRules?.enablePositionLevelFilter
-            || globalRules?.enableJoinDateFilter) {
-            eligiblePool = filterEligibleParticipants(eligiblePool, currentPrize.value, globalRules)
-        }
+        eligiblePool = filterEligibleParticipants(eligiblePool, currentPrize.value, globalRules)
 
         // 3. 应用部门比例限制
         if (globalRules?.enableDepartmentLimit) {
             const branchDepartment = globalRules.branchDepartmentName || '分公司'
-            const { getAlreadyPersonList } = storeToRefs(personConfig)
+            const { getAlreadyPersonList, getAllPersonList } = storeToRefs(personConfig)
             eligiblePool = filterByDepartmentLimit(
                 eligiblePool,
                 getAlreadyPersonList.value,
+                getAllPersonList.value,
                 branchDepartment,
                 globalRules.departmentLimitPercent,
             )
