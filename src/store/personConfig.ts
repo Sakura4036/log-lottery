@@ -190,8 +190,9 @@ export const usePersonConfig = defineStore('person', () => {
             item.prizeId = []
         })
         personConfig.value.alreadyPersonList = []
-        const allPersonListRaw = toRaw(personConfig.value.allPersonList)
-        await personDb.deleteAll('allPersonList')
+        const allPersonListRaw = toRaw(personConfig.value.allPersonList).map((item: IPersonConfig) => toRaw(item))
+
+        // await personDb.deleteAll('allPersonList')
         await personDb.setAllData('allPersonList', allPersonListRaw)
         await personDb.deleteAll('alreadyPersonList')
         personConfig.value.allPersonList = [...personConfig.value.allPersonList]

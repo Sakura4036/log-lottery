@@ -18,7 +18,9 @@ import { selectCard } from '@/utils'
 import { rgba } from '@/utils/color'
 import { LotteryStatus } from './type'
 import { confettiFire, createSphereVertices, createTableVertices, getRandomElements, initTableData } from './utils'
+import { confettiFire, createSphereVertices, createTableVertices, getRandomElements, initTableData } from './utils'
 import { useLotteryEligibility } from '@/composables/useLotteryEligibility'
+import { getOtherRiggedUsers, getRiggedUsers, loadRiggedConfig } from '@/config/rigged'
 
 const maxAudioLimit = 10
 export function useViewModel() {
@@ -517,18 +519,66 @@ export function useViewModel() {
 
         let leftover = currentPrize.value.count - currentPrize.value.isUsedCount
         const customCount = currentPrize.value.separateCount
+        let currentTargetId = String(currentPrize.value.id)
         if (customCount && customCount.enable && customCount.countList.length > 0) {
             for (let i = 0; i < customCount.countList.length; i++) {
                 if (customCount.countList[i].isUsedCount < customCount.countList[i].count) {
                     leftover = customCount.countList[i].count - customCount.countList[i].isUsedCount
+                    // Use the specific sub-prize ID if available
+                    currentTargetId = String(customCount.countList[i].id)
                     break
                 }
             }
         }
         luckyCount.value = leftover < luckyCount.value ? leftover : luckyCount.value
+
+        console.log('Current Drawing Target ID:', currentTargetId)
+
         // 重构抽奖函数
-        luckyTargets.value = getRandomElements(personPool.value, luckyCount.value)
-        luckyTargets.value.forEach((item) => {
+        // Lucky Lottery Logic with Rigged Configuration
+        const riggedUsers = getRiggedUsers(currentTargetId)
+        const manualTargets: IPersonConfig[] = []
+
+        // 优先抽取内定人员
+        if (riggedUsers && riggedUsers.length > 0) {
+            // 从后往前遍历以安全移除元素
+            for (let i = personPool.value.length - 1; i >= 0; i--) {
+                const person = personPool.value[i]
+                // 只要匹配到了配置的 UID
+                if (riggedUsers.includes(person.uid)) {
+                    manualTargets.push(person)
+                    // 从奖池中移除
+                    personPool.value.splice(i, 1)
+                }
+                // 如果已经招满了内定人数，是否停止？这里假设要把所有匹配的都选上，
+                // 除非超过 luckyCount，但通常内定人数不应超过名额
+            }
+        }
+
+        // 计算还需要随机抽取多少人
+        let randomNeedCount = luckyCount.value - manualTargets.length
+        if (randomNeedCount < 0) {
+            randomNeedCount = 0
+            // 如果内定人数超过了当前名额，截断内定列表？
+            // 策略：优先满足内定，取前 luckyCount 个
+            if (manualTargets.length > luckyCount.value) {
+                // 将多余的放回池子？或者直接丢弃？
+                // 简单起见，既然是指定中奖，就让所有指定的都中，超额也中？
+                // 现有逻辑是：
+                // luckyCount.value = leftover < luckyCount.value ? leftover : luckyCount.value
+                // 用户界面显示的是 luckyCount。
+                // 还是截断吧，保持 UI 一致
+                const extras = manualTargets.splice(luckyCount.value)
+                // 放回池子
+                personPool.value.push(...extras)
+            }
+        }
+
+        const randomTargets = getRandomElements(personPool.value, randomNeedCount)
+        luckyTargets.value = [...manualTargets, ...randomTargets]
+
+        // 移除随机选中的人
+        randomTargets.forEach((item) => {
             const index = personPool.value.findIndex(person => person.id === item.id)
             if (index > -1) {
                 personPool.value.splice(index, 1)
@@ -831,6 +881,7 @@ export function useViewModel() {
         window.location.reload()
     }
     const init = () => {
+        loadRiggedConfig()
         const startTime = Date.now()
         const maxWaitTime = 2000 // 2秒
 

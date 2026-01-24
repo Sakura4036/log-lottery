@@ -106,8 +106,11 @@ export function usePrizeConfig({ importFileRef }: { importFileRef?: Ref<HTMLInpu
     }
 
     function delItem(item: IPrizeConfig) {
-        prizeConfig.deletePrizeConfig(item.id)
-        toast.success(i18n.global.t('error.deleteSuccess'))
+        const index = prizeList.value.findIndex(p => p.id === item.id)
+        if (index > -1) {
+            prizeList.value.splice(index, 1)
+            toast.success(i18n.global.t('error.deleteSuccess'))
+        }
     }
     // 奖项等级权重映射（用于排序）
     const prizeLevelOrder: Record<PrizeLevel, number> = {
@@ -301,6 +304,7 @@ export function usePrizeConfig({ importFileRef }: { importFileRef?: Ref<HTMLInpu
 
             if (isZhCn) {
                 return {
+                    '奖项ID': prize.id,
                     '奖项名称': prize.name,
                     '中奖人数': prize.count,
                     '奖项等级': prize.level,
@@ -311,6 +315,7 @@ export function usePrizeConfig({ importFileRef }: { importFileRef?: Ref<HTMLInpu
             }
             else {
                 return {
+                    'Prize ID': prize.id,
                     'Prize Name': prize.name,
                     'Winner Count': prize.count,
                     'Prize Level': prize.level,
