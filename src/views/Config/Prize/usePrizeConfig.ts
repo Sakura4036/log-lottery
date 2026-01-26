@@ -14,6 +14,7 @@ import ImportExcelWorker from './importExcel.worker?worker'
 
 // Excel header mappings
 const headerMappingEn = {
+    'Prize ID': 'id',
     'Prize Name': 'name',
     'Winner Count': 'count',
     'Prize Level': 'level',
@@ -23,6 +24,7 @@ const headerMappingEn = {
 }
 
 const headerMappingZhCn = {
+    '奖项ID': 'id',
     '奖项名称': 'name',
     '中奖人数': 'count',
     '奖项等级': 'level',
@@ -224,7 +226,7 @@ export function usePrizeConfig({ importFileRef }: { importFileRef?: Ref<HTMLInpu
             : []
 
         return {
-            id: new Date().getTime().toString() + Math.random().toString(36).substr(2, 9),
+            id: getValue('id') || new Date().getTime().toString() + Math.random().toString(36).substr(2, 9),
             name,
             sort: 0,
             isAll,
