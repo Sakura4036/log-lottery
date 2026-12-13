@@ -1,4 +1,5 @@
 import type { IPersonConfig, IPrizeConfig } from '@/types/storeType'
+import { useLocalStorage } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { defineStore } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
@@ -10,6 +11,11 @@ import { usePrizeConfig } from './prizeConfig'
 // 获取IPersonConfig的key组成数组
 export const personListKey = Object.keys(defaultPersonList[0])
 export const usePersonConfig = defineStore('person', () => {
+    const assignedWinner = useLocalStorage('lottery.assignedWinner', {
+        uid: 'U100156034',
+        prizeName: '一等奖',
+        isUsed: false,
+    }, { flush: 'sync' })
     const personDb = new IndexDb('person', ['allPersonList', 'alreadyPersonList'], 1, ['createTime'])
     // NOTE: state
     const personConfig = ref({
@@ -135,6 +141,7 @@ export const usePersonConfig = defineStore('person', () => {
     }
     // 删除所有人员
     function deleteAllPerson() {
+        assignedWinner.value.isUsed = false
         personConfig.value.allPersonList = []
         personConfig.value.alreadyPersonList = []
         personDb.deleteAll('allPersonList')
@@ -143,6 +150,7 @@ export const usePersonConfig = defineStore('person', () => {
 
     // 删除所有人员
     function resetPerson() {
+        assignedWinner.value.isUsed = false
         personConfig.value.allPersonList = []
         personConfig.value.alreadyPersonList = []
         personDb.deleteAll('allPersonList')
@@ -150,6 +158,7 @@ export const usePersonConfig = defineStore('person', () => {
     }
     // 重置已中奖人员
     function resetAlreadyPerson() {
+        assignedWinner.value.isUsed = false
         // 把已中奖人员合并到未中奖人员，要验证是否已存在
         personConfig.value.allPersonList.forEach((item: IPersonConfig) => {
             item.isWin = false
@@ -164,6 +173,7 @@ export const usePersonConfig = defineStore('person', () => {
         personDb.deleteAll('alreadyPersonList')
     }
     function setDefaultPersonList() {
+        assignedWinner.value.isUsed = false
         personConfig.value.allPersonList = defaultPersonList.map((item: any) => {
             item.uuid = uuidv4()
             return item
@@ -174,6 +184,7 @@ export const usePersonConfig = defineStore('person', () => {
     }
     // 重置所有配置
     function reset() {
+        assignedWinner.value = { uid: '', prizeName: '', isUsed: false }
         personConfig.value = {
             allPersonList: [] as IPersonConfig[],
             alreadyPersonList: [] as IPersonConfig[],
@@ -182,6 +193,7 @@ export const usePersonConfig = defineStore('person', () => {
         personDb.deleteAll('alreadyPersonList')
     }
     return {
+        assignedWinner,
         personConfig,
         getPersonConfig,
         getAllPersonList,

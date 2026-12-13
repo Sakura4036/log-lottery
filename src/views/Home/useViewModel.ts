@@ -18,7 +18,7 @@ import useStore from '@/store'
 import { selectCard } from '@/utils'
 import { rgba } from '@/utils/color'
 import { LotteryStatus } from './type'
-import { confettiFire, createSphereVertices, createTableVertices, getRandomElements, initTableData } from './utils'
+import { confettiFire, createSphereVertices, createTableVertices, drawWinners, initTableData } from './utils'
 
 const maxAudioLimit = 10
 export function useViewModel() {
@@ -525,8 +525,7 @@ export function useViewModel() {
             }
         }
         luckyCount.value = leftover < luckyCount.value ? leftover : luckyCount.value
-        // 重构抽奖函数
-        luckyTargets.value = getRandomElements(personPool.value, luckyCount.value)
+        luckyTargets.value = drawWinners(personPool.value, luckyCount.value, currentPrize.value.name, personConfig.assignedWinner)
         luckyTargets.value.forEach((item) => {
             const index = personPool.value.findIndex(person => person.id === item.id)
             if (index > -1) {

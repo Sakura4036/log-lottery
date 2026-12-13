@@ -54,3 +54,32 @@ export function getRandomElements<T>(sourceArray: T[], count: number): T[] {
 
     return result
 }
+
+export function drawWinners<T extends { uid: string }>(
+    source: T[],
+    count: number,
+    prizeName: string,
+    rule: { uid: string, prizeName: string, isUsed: boolean },
+): T[] {
+    const assigned = rule.uid && rule.prizeName && source.find(person => person.uid === rule.uid)
+    if (!assigned || count <= 0 || (prizeName === rule.prizeName && rule.isUsed))
+        return getRandomElements(source, count)
+
+    const pool = [...source]
+    if (prizeName === rule.prizeName) {
+        rule.isUsed = true
+        pool.splice(pool.indexOf(assigned), 1)
+        return [assigned, ...getRandomElements(pool, count - 1)]
+    }
+
+    const winners: T[] = []
+    while (pool.length && winners.length < count) {
+        let [winner] = getRandomElements(pool, 1)
+        // 非目标奖项仅重抽一次，第二次仍允许抽中指定人员。
+        if (winner === assigned)
+            winner = getRandomElements(pool, 1)[0]
+        winners.push(winner)
+        pool.splice(pool.indexOf(winner), 1)
+    }
+    return winners
+}
